@@ -1,0 +1,72 @@
+
+name: HeHe Ping Vip - RES Recovery Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract project ZIP
+        run: |
+          mkdir extracted
+          unzip -o *_Project_SMALL.zip -d extracted
+
+          ROOT=$(dirname "$(find extracted -name settings.gradle -o -name settings.gradle.kts | head -1)")
+          test -f "$ROOT/app/build.gradle" || test -f "$ROOT/app/build.gradle.kts"
+
+          cp -a "$ROOT"/. .
+
+      - name: Join original APK parts
+        run: |
+          cat Hihi_Ping_Pro_V1_Crack.apk.part-00 \
+              Hihi_Ping_Pro_V1_Crack.apk.part-01 \
+              > original.apk
+
+          unzip -t original.apk
+
+      - name: Recover original RES only
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y apktool
+
+          apktool d --no-src -f original.apk -o decoded_original
+
+          mkdir -p recovered-res
+          cp -a decoded_original/res recovered-res/
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build APK
+        run: gradle --no-daemon assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: HeHe-Ping-Vip-V1.0
+          path: app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Upload recovered RES
+        uses: actions/upload-artifact@v4
+        with:
+          name: HeHe-Ping-original-RES-only
+          path: recovered-res/res/
